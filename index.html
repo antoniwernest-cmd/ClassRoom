@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Drag and Drop Activity</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .field-row {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 8px;
+      box-sizing: border-box;
+    }
+
+    .container {
+      display: flex;
+      gap: 40px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+
+    .column {
+      flex: 1 1 300px;
+    }
+
+    .draggables {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      padding: 10px;
+      border: 1px solid #999;
+      border-radius: 6px;
+      cursor: grab;
+      background: #f5f5f5;
+    }
+
+    .drop-zones {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .drop-zone {
+      border: 2px dashed #888;
+      border-radius: 6px;
+      min-height: 40px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      background: #fafafa;
+    }
+
+    .drop-zone.over {
+      background: #e0f7ff;
+      border-color: #0077aa;
+    }
+
+    .label {
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .submit-row {
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    button[type="submit"] {
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .note {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: #555;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>Drag & Drop Choice Activity</h1>
+
+  <!-- ✅ Netlify form wrapper -->
+  <form name="sleigh-snow-results" method="POST" netlify>
+    <!-- Required for Netlify to match form name -->
+    <input type="hidden" name="form-name" value="sleigh-snow-results">
+
+    <!-- 🔒 Activity code so you know which activity the data came from -->
+    <input type="hidden" name="activity-code" value="SLEIGH-SNOW-DRAGDROP-001">
+
+    <!-- 👤 Name field (this will show in Netlify submissions) -->
+    <div class="field-row">
+      <label for="student-name">Name</label>
+      <input type="text" id="student-name" name="student-name" required placeholder="Enter your name">
+    </div>
+
+    <div class="container">
+
+      <!-- Left: draggable cards -->
+      <div class="column">
+        <div class="label">Choices</div>
+        <div class="draggables">
+          <div class="card" draggable="true" data-id="card-1">Option 1: ❄️ Snowy Slide</div>
+          <div class="card" draggable="true" data-id="card-2">Option 2: ⛄ Snowman Zone</div>
+          <div class="card" draggable="true" data-id="card-3">Option 3: 🎿 Ski Hill</div>
+          <div class="card" draggable="true" data-id="card-4">Option 4: 🛷 Sleigh Ride</div>
+        </div>
+      </div>
+
+      <!-- Right: drop zones -->
+      <div class="column">
+        <div class="label">Drop Zones</div>
+        <div class="drop-zones">
+          <div class="drop-zone" id="drop-zone-1">
+            <span>Drop for Spot 1</span>
+          </div>
+          <div class="drop-zone" id="drop-zone-2">
+            <span>Drop for Spot 2</span>
+          </div>
+          <div class="drop-zone" id="drop-zone-3">
+            <span>Drop for Spot 3</span>
+          </div>
+          <div class="drop-zone" id="drop-zone-4">
+            <span>Drop for Spot 4</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🔒 Hidden inputs that Netlify will store with the drag/drop results -->
+    <input type="hidden" name="drop-zone-1-value" id="drop-zone-1-input">
+    <input type="hidden" name="drop-zone-2-value" id="drop-zone-2-input">
+    <input type="hidden" name="drop-zone-3-value" id="drop-zone-3-input">
+    <input type="hidden" name="drop-zone-4-value" id="drop-zone-4-input">
+
+    <div class="submit-row">
+      <button type="submit">Submit Choices</button>
+      <div class="note">
+        After you submit, go to Netlify → your site → <strong>Forms</strong> → <em>sleigh-snow-results</em> to see the data.
+      </div>
+    </div>
+  </form>
+
+  <script>
+    // ----- Drag & Drop Logic -----
+    let draggedCard = null;
+
+    const cards = document.querySelectorAll('.card');
+    const dropZones = document.querySelectorAll('.drop-zone');
+
+    cards.forEach(card => {
+      card.addEventListener('dragstart', (e) => {
+        draggedCard = card;
+        e.dataTransfer.setData('text/plain', card.dataset.id);
+      });
+
+      card.addEventListener('dragend', () => {
+        draggedCard = null;
+      });
+    });
+
+    dropZones.forEach(zone => {
+      zone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        zone.classList.add('over');
+      });
+
+      zone.addEventListener('dragleave', () => {
+        zone.classList.remove('over');
+      });
+
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('over');
+
+        const cardId = e.dataTransfer.getData('text/plain');
+        const card = document.querySelector(`.card[data-id="${cardId}"]`);
+
+        if (card) {
+          // Clear previous content, then move card into zone
+          zone.innerHTML = '';
+          zone.appendChild(card);
+
+          // Store the text on the drop zone so we can send it in the form
+          zone.dataset.choice = card.textContent.trim();
+        }
+      });
+    });
+
+    // ----- Before submit: copy drag/drop choices into hidden inputs -----
+    const form = document.querySelector('form[name="sleigh-snow-results"]');
+
+    form.addEventListener('submit', () => {
+      dropZones.forEach(zone => {
+        const inputId = zone.id + '-input';   // e.g. "drop-zone-1-input"
+        const hiddenInput = document.getElementById(inputId);
+
+        if (hiddenInput) {
+          hiddenInput.value = zone.dataset.choice || '';
+        }
+      });
+      // No preventDefault → let Netlify receive the POST
+    });
+  </script>
+</body>
+</html>
